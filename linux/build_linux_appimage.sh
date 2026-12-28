@@ -18,8 +18,8 @@ apt-get install -y --no-install-recommends --no-install-suggests \
     apt-get install -f -y
   }
 
-step "安装 Flutter 3.50.4"
-git clone --depth 1 --branch 3.50.4 \
+step "安装 Flutter 3.24.5"
+git clone --depth 1 --branch 3.24.5 \
   https://github.com/flutter/flutter.git /opt/flutter
 export PATH="/opt/flutter/bin:$PATH"
 flutter precache --linux
