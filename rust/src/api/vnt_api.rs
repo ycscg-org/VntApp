@@ -144,6 +144,8 @@ pub struct VntConfig {
     pub local_dev: Option<String>,
     pub disable_relay: bool,
     pub hook: Option<String>,
+    // 是否自动应用服务端下发的其他节点子网路由，默认开启
+    pub auto_peer_route: bool,
 }
 
 pub struct VntApi {
@@ -179,7 +181,7 @@ impl VntApi {
             Ok(compressor) => compressor,
             Err(e) => Err(anyhow!("{:?}", e))?,
         };
-        let conf = Config::new(
+        let mut conf = Config::new(
             #[cfg(target_os = "windows")]
             vnt_config.tap,
             vnt_config.token,
@@ -211,9 +213,10 @@ impl VntApi {
             vnt_config.allow_wire_guard,
             vnt_config.local_dev,
             vnt_config.disable_relay,
-            #[cfg(not(target_os = "android"))]
             vnt_config.hook,
         )?;
+        // 图形界面开关：关闭后不自动应用服务端下发的其他节点子网路由
+        conf.auto_peer_route = vnt_config.auto_peer_route;
         Ok(Self {
             vnt: Vnt::new(conf, call)?,
         })

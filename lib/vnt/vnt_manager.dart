@@ -142,7 +142,10 @@ class VntBox {
         nameServers: config.dns,
         stunServer: config.stunServers,
         inIps: config.inIps.map((v) => IpUtils.parseInIpString(v)).toList(),
-        outIps: config.outIps.map((v) => IpUtils.parseOutIpString(v)).toList(),
+        // 勾选"上报本地网段"时才把网段交给内核：内核会把非空 out_ips 随注册上报给服务端
+        outIps: config.reportLocalSubnet
+            ? config.outIps.map((v) => IpUtils.parseOutIpString(v)).toList()
+            : const [],
         password: config.groupPassword.isEmpty ? null : config.groupPassword,
         mtu: config.mtu == 0 ? null : config.mtu,
         ip: config.virtualIPv4.isEmpty ? null : config.virtualIPv4,
@@ -168,7 +171,8 @@ class VntBox {
         disableRelay: config.disableRelay,
         hook: (Platform.isAndroid || Platform.isIOS || config.hook.isEmpty)
             ? null
-            : config.hook);
+            : config.hook,
+        autoPeerRoute: config.autoPeerRoute);
     var vntCall = VntApiCallback(successFn: () {
       uiCall.send('success');
     }, createTunFn: (info) {

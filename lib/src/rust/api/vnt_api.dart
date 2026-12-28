@@ -3,12 +3,10 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
-import 'dart:typed_data';
-
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `convert`
+// These functions are ignored because they are not marked as `pub`: `convert`, `from_peer_device`, `route_to_rust_route`
 // These types are ignored because they are not used by any `pub` functions: `VntApiCallbackInner`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `connect`, `create_tun`, `error`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `handshake`, `peer_client_list`, `register`, `stop`, `success`
 
@@ -21,7 +19,8 @@ Future<VntApi> vntInit(
 /// log_dir: 日志目录路径，例如 "logs" 或 "/data/data/app/logs"
 /// config_path: 持久化配置文件路径（用于打印到日志）
 void initLogWithPath({required String logDir, required String configPath}) =>
-    RustLib.instance.api.crateApiVntApiInitLogWithPath(logDir: logDir, configPath: configPath);
+    RustLib.instance.api
+        .crateApiVntApiInitLogWithPath(logDir: logDir, configPath: configPath);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VntApi>>
 abstract class VntApi implements RustOpaqueInterface {
@@ -434,6 +433,7 @@ class VntConfig {
   final String? localDev;
   final bool disableRelay;
   final String? hook;
+  final bool autoPeerRoute;
 
   const VntConfig({
     required this.tap,
@@ -465,6 +465,7 @@ class VntConfig {
     this.localDev,
     required this.disableRelay,
     this.hook,
+    required this.autoPeerRoute,
   });
 
   @override
@@ -497,7 +498,8 @@ class VntConfig {
       allowWireGuard.hashCode ^
       localDev.hashCode ^
       disableRelay.hashCode ^
-      hook.hashCode;
+      hook.hashCode ^
+      autoPeerRoute.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -532,5 +534,6 @@ class VntConfig {
           allowWireGuard == other.allowWireGuard &&
           localDev == other.localDev &&
           disableRelay == other.disableRelay &&
-          hook == other.hook;
+          hook == other.hook &&
+          autoPeerRoute == other.autoPeerRoute;
 }

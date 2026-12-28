@@ -58,6 +58,8 @@ class _NetworkConfigInputPageState extends State<NetworkConfigInputPage> {
   bool _p2pSelected = true;
   String _allowWg = 'FALSE';
   bool _disableRelay = false;
+  bool _reportLocalSubnet = false;
+  bool _autoPeerRoute = true;
 
   String _compressionMethod = 'none'; // 默认不压缩
   int _compressionLevel = 3; // 默认压缩级别
@@ -159,6 +161,8 @@ class _NetworkConfigInputPageState extends State<NetworkConfigInputPage> {
     _allowWg = config.allowWg ? 'FALSE' : 'TRUE';
     _localDevController.text = config.localDev;
     _disableRelay = config.disableRelay;
+    _reportLocalSubnet = config.reportLocalSubnet;
+    _autoPeerRoute = config.autoPeerRoute;
     _hookController.text = config.hook;
     setState(() {
       _routingMode = config.firstLatency ? 'LOW_LATENCY' : 'P2P';
@@ -243,6 +247,8 @@ class _NetworkConfigInputPageState extends State<NetworkConfigInputPage> {
         localDev: _localDevController.text,
         disableRelay: _disableRelay,
         hook: (Platform.isAndroid || Platform.isIOS) ? '' : _hookController.text,
+        reportLocalSubnet: _reportLocalSubnet,
+        autoPeerRoute: _autoPeerRoute,
       );
       Navigator.pop(context, config);
     } else {
@@ -639,6 +645,56 @@ class _NetworkConfigInputPageState extends State<NetworkConfigInputPage> {
                           const SizedBox(width: 8),
                           Tooltip(
                             message: '禁用后此客户端将不再为其他客户端提供中继转发功能',
+                            child: Icon(
+                              Icons.info_outline,
+                              size: 16,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Checkbox(
+                            value: _reportLocalSubnet,
+                            onChanged: (value) {
+                              setState(() {
+                                _reportLocalSubnet = value ?? false;
+                              });
+                            },
+                          ),
+                          const Text('上报本地网段'),
+                          const SizedBox(width: 8),
+                          Tooltip(
+                            message:
+                                '开启后把上方填写的本地网段随注册上报给服务端，其他节点可经本机访问这些网段\n\n'
+                                '单机使用（不需要别人访问本机内网）时保持关闭即可；关闭时网段不会交给内核',
+                            child: Icon(
+                              Icons.info_outline,
+                              size: 16,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Checkbox(
+                            value: _autoPeerRoute,
+                            onChanged: (value) {
+                              setState(() {
+                                _autoPeerRoute = value ?? true;
+                              });
+                            },
+                          ),
+                          const Text('接收子网路由'),
+                          const SizedBox(width: 8),
+                          Tooltip(
+                            message:
+                                '开启后自动接收并应用服务端下发的其他节点子网路由，并在系统路由表中增删对应条目\n\n'
+                                '关闭后只使用本机虚拟网段，不跟随其他节点上报的网段（对应内核 --no-peer-route）',
                             child: Icon(
                               Icons.info_outline,
                               size: 16,

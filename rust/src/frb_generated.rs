@@ -1862,6 +1862,7 @@ impl SseDecode for crate::api::vnt_api::VntConfig {
         let mut var_localDev = <Option<String>>::sse_decode(deserializer);
         let mut var_disableRelay = <bool>::sse_decode(deserializer);
         let mut var_hook = <Option<String>>::sse_decode(deserializer);
+        let mut var_autoPeerRoute = <bool>::sse_decode(deserializer);
         return crate::api::vnt_api::VntConfig {
             tap: var_tap,
             token: var_token,
@@ -1892,6 +1893,7 @@ impl SseDecode for crate::api::vnt_api::VntConfig {
             local_dev: var_localDev,
             disable_relay: var_disableRelay,
             hook: var_hook,
+            auto_peer_route: var_autoPeerRoute,
         };
     }
 }
@@ -2267,6 +2269,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::vnt_api::VntConfig {
             self.local_dev.into_into_dart().into_dart(),
             self.disable_relay.into_into_dart().into_dart(),
             self.hook.into_into_dart().into_dart(),
+            self.auto_peer_route.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2777,6 +2780,7 @@ impl SseEncode for crate::api::vnt_api::VntConfig {
         <Option<String>>::sse_encode(self.local_dev, serializer);
         <bool>::sse_encode(self.disable_relay, serializer);
         <Option<String>>::sse_encode(self.hook, serializer);
+        <bool>::sse_encode(self.auto_peer_route, serializer);
     }
 }
 

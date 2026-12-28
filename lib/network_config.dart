@@ -30,6 +30,8 @@ class NetworkConfig {
   String localDev;
   bool disableRelay;
   String hook;
+  bool reportLocalSubnet;
+  bool autoPeerRoute;
 
   NetworkConfig({
     required this.itemKey,
@@ -63,6 +65,8 @@ class NetworkConfig {
     required this.localDev,
     required this.disableRelay,
     required this.hook,
+    this.reportLocalSubnet = false,
+    this.autoPeerRoute = true,
   });
   Map<String, dynamic> toJson() {
     return {
@@ -97,6 +101,8 @@ class NetworkConfig {
       'local_dev': localDev,
       'disable_relay': disableRelay,
       'hook': hook,
+      'report_local_subnet': reportLocalSubnet,
+      'auto_peer_route': autoPeerRoute,
     };
   }
 
@@ -133,6 +139,8 @@ class NetworkConfig {
       if (localDev.isNotEmpty) 'local_dev': localDev,
       if (disableRelay) 'disable_relay': disableRelay,
       if (hook.isNotEmpty) 'hook': hook,
+      if (reportLocalSubnet) 'report_local_subnet': reportLocalSubnet,
+      if (!autoPeerRoute) 'auto_peer_route': autoPeerRoute,
     };
   }
 
@@ -169,6 +177,8 @@ class NetworkConfig {
       localDev: json['local_dev'] ?? '',
       disableRelay: json['disable_relay'] ?? false,
       hook: json['hook'] ?? '',
+      reportLocalSubnet: json['report_local_subnet'] ?? false,
+      autoPeerRoute: json['auto_peer_route'] ?? true,
     );
   }
 }

@@ -7,10 +7,12 @@ list(APPEND FLUTTER_PLUGIN_LIST
   screen_retriever
   system_tray
   url_launcher_windows
+  share_plus
   window_manager
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST
+  jni
   rust_lib_vnt_app
 )
 

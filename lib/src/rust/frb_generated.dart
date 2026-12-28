@@ -126,7 +126,8 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiVntApiInitApp();
 
-  void crateApiVntApiInitLogWithPath({required String logDir, required String configPath});
+  void crateApiVntApiInitLogWithPath(
+      {required String logDir, required String configPath});
 
   Future<VntApi> crateApiVntApiVntInit(
       {required VntConfig vntConfig, required VntApiCallback call});
@@ -668,7 +669,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  void crateApiVntApiInitLogWithPath({required String logDir, required String configPath}) {
+  void crateApiVntApiInitLogWithPath(
+      {required String logDir, required String configPath}) {
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
@@ -689,7 +691,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiVntApiInitLogWithPathConstMeta =>
       const TaskConstMeta(
         debugName: "init_log_with_path",
-        argNames: ["logDir"],
+        argNames: ["logDir", "configPath"],
       );
 
   @override
@@ -1544,8 +1546,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   VntConfig dco_decode_vnt_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 29)
-      throw Exception('unexpected arr length: expect 29 but see ${arr.length}');
+    if (arr.length != 30)
+      throw Exception('unexpected arr length: expect 30 but see ${arr.length}');
     return VntConfig(
       tap: dco_decode_bool(arr[0]),
       token: dco_decode_String(arr[1]),
@@ -1576,6 +1578,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       localDev: dco_decode_opt_String(arr[26]),
       disableRelay: dco_decode_bool(arr[27]),
       hook: dco_decode_opt_String(arr[28]),
+      autoPeerRoute: dco_decode_bool(arr[29]),
     );
   }
 
@@ -2150,6 +2153,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_localDev = sse_decode_opt_String(deserializer);
     var var_disableRelay = sse_decode_bool(deserializer);
     var var_hook = sse_decode_opt_String(deserializer);
+    var var_autoPeerRoute = sse_decode_bool(deserializer);
     return VntConfig(
         tap: var_tap,
         token: var_token,
@@ -2179,7 +2183,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         allowWireGuard: var_allowWireGuard,
         localDev: var_localDev,
         disableRelay: var_disableRelay,
-        hook: var_hook);
+        hook: var_hook,
+        autoPeerRoute: var_autoPeerRoute);
   }
 
   @protected
@@ -2769,6 +2774,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.localDev, serializer);
     sse_encode_bool(self.disableRelay, serializer);
     sse_encode_opt_String(self.hook, serializer);
+    sse_encode_bool(self.autoPeerRoute, serializer);
   }
 }
 

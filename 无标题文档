@@ -1,0 +1,16 @@
+编译命令
+cd ~/VntApp
+flutter build apk --release --split-per-abi
+ls -lh build/app/outputs/flutter-apk/*.apk
+
+
+对齐后走完整验证链
+
+cd ~/VntApp/rust && cargo check
+cargo ndk -t arm64-v8a -t armeabi-v7a -o ../android/app/src/main/jniLibs build --release
+cd ~/VntApp && flutter build apk --release --split-per-abi
+unzip -p build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+  lib/arm64-v8a/librust_lib_vnt_app.so > /tmp/apk.so
+strings -a /tmp/apk.so | grep -c auto_peer_route        # 需 > 0
+
+    只有最后一步大于 0，才说明新编的 cargo-ndk 产物真进了包，才装到手机。
