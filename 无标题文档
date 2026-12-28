@@ -15,6 +15,14 @@ strings -a /tmp/apk.so | grep -c auto_peer_route        # 需 > 0
 
     只有最后一步大于 0，才说明新编的 cargo-ndk 产物真进了包，才装到手机。
 
-  推送到github
-    cd ~/VntApp && git add .github/workflows/build.yml && git commit -m "退回原始运行环境及依赖" && git push origin HEAD:flutter
+
+ 推送到github
+用git status --short看有几个文件要推送，就归并成几条逻辑commit ——同属一件事的放一起，两件不相干的事才拆开。
+示例:
+git status --short
+
+  cd ~/VntApp
+git add -A
+git commit -m "退回原始运行环境及依赖"
+git push origin HEAD:flutter
 
