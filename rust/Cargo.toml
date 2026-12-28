@@ -13,7 +13,7 @@ flutter_rust_bridge = "=2.1.0"
 # 内核指向自建分支（含子网上报 / 自动接收子网路由 + TCP 重连修复），并钉住具体提交，避免上游变动影响构建。
 # 推送后把 rev 换成对应提交 SHA；本地编译也可临时改用 path = "../../vnt-Redir-subnet"
 # vnt = { path = "../../vnt1-pro/vnt", features = ["ring-cipher", "wss"] }
-vnt = { git = "https://github.com/ycscg-org/vnt1-pro.git", rev = "04a5c98f48cdf8bc189e3c3c50d2631e7ba952e4", features = ["ring-cipher", "wss"] }
+vnt = { git = "https://github.com/ycscg-org/vnt1-pro.git", rev = "e1ecc5dd14f4c76f2728dd8b1c1a9fb632fd900e", features = ["ring-cipher", "wss"] }
 
 anyhow = "1.0.82"
 tokio = { version = "1.37.0", features = ["full"] }
