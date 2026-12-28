@@ -31,7 +31,7 @@ jobs:
 
           - NAME: vntApp-android
             OS: ubuntu-latest
-            flutter-version: 3.22.0
+            flutter-version: 3.50.4
 
           - NAME: vntApp-windows
             OS: windows-2022
