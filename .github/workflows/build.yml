@@ -49,7 +49,7 @@ jobs:
 
           - NAME: vntApp-linux-x86_64
             OS: ubuntu-latest
-            flutter-version: 3.50.4
+            flutter-version: 3.24.5
             DOCKER_PLATFORM: linux/amd64
             DOCKER_IMAGE: ubuntu:18.04
             APPIMAGE_ARCH: x86_64
