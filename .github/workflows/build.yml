@@ -132,23 +132,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-pub-
 
-      - name: 缓存 Flutter / Pub / Gradle（Windows 7 引擎版）
-        if: matrix.NAME == 'vntApp-windows'
-        uses: actions/cache@main
-        with:
-          path: |
-            ~/.pub-cache
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: >
-            windows-flutter-win7-engine-v2-
-            ${{ matrix.flutter-version }}-
-            ${{ hashFiles('pubspec.lock') }}
-          restore-keys: |
-            windows-flutter-win7-engine-v2-
-
-      - name: 缓存 Flutter / Pub / Gradle（标准版）
-        if: matrix.NAME != 'vntApp-windows'
+      - name: 缓存 Flutter / Pub / Gradle
         uses: actions/cache@main
         with:
           path: |
@@ -162,88 +146,6 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-flutter-v2-
 
-      - name: 判断是否已应用 Windows 7 引擎
-        if: matrix.NAME == 'vntApp-windows'
-        id: win7_engine
-        shell: pwsh
-        run: |
-          $flutterRoot = $env:FLUTTER_ROOT
-          $cachePath = "${{ steps.flutter.outputs['CACHE-PATH'] }}"
-          if (-not $flutterRoot -and $cachePath) {
-            if (Test-Path (Join-Path $cachePath "bin\flutter.bat")) { $flutterRoot = $cachePath }
-            elseif (Test-Path (Join-Path $cachePath "flutter\bin\flutter.bat")) { $flutterRoot = Join-Path $cachePath "flutter" }
-          }
-          if (-not $flutterRoot) {
-            $flutterCmd = Get-Command flutter -ErrorAction SilentlyContinue
-            if ($flutterCmd) { $flutterRoot = Split-Path -Parent (Split-Path -Parent $flutterCmd.Source) }
-          }
-          if (-not $flutterRoot) {
-            $candidates = @(
-              "C:/hostedtoolcache/windows/flutter/stable-${{ matrix.flutter-version }}-x64/flutter",
-              "C:/hostedtoolcache/windows/flutter/stable-${{ matrix.flutter-version }}-x64"
-            )
-            foreach ($candidate in $candidates) {
-              if (Test-Path (Join-Path $candidate "bin\flutter.bat")) { $flutterRoot = $candidate; break }
-            }
-          }
-          $flutterBin = Join-Path $flutterRoot "bin"
-          if (-not (Test-Path (Join-Path $flutterBin "flutter.bat"))) {
-            Write-Error "未找到Flutter bat文件, root=$flutterRoot, FLUTTER_ROOT=$env:FLUTTER_ROOT, CACHE-PATH=$cachePath"
-            exit 1
-          }
-          $env:Path = "$flutterBin;$env:Path"
-          $flutterBin | Out-File -FilePath $Env:GITHUB_PATH -Encoding utf8 -Append
-          $flag = Join-Path $flutterRoot ".win7_engine_applied"
-          if (Test-Path $flag) {
-            echo "applied=true" >> $Env:GITHUB_OUTPUT
-          } else {
-            echo "applied=false" >> $Env:GITHUB_OUTPUT
-          }
-
-      - name: 替换 Flutter 引擎为支持 Windows 7 的版本
-        if: matrix.NAME == 'vntApp-windows' && steps.win7_engine.outputs.applied != 'true'
-        shell: pwsh
-        run: |
-          $flutterRoot = $env:FLUTTER_ROOT
-          $cachePath = "${{ steps.flutter.outputs['CACHE-PATH'] }}"
-          if (-not $flutterRoot -and $cachePath) {
-            if (Test-Path (Join-Path $cachePath "bin\flutter.bat")) { $flutterRoot = $cachePath }
-            elseif (Test-Path (Join-Path $cachePath "flutter\bin\flutter.bat")) { $flutterRoot = Join-Path $cachePath "flutter" }
-          }
-          if (-not $flutterRoot) {
-            $flutterCmd = Get-Command flutter -ErrorAction SilentlyContinue
-            if ($flutterCmd) { $flutterRoot = Split-Path -Parent (Split-Path -Parent $flutterCmd.Source) }
-          }
-          if (-not $flutterRoot) {
-            $candidates = @(
-              "C:/hostedtoolcache/windows/flutter/stable-${{ matrix.flutter-version }}-x64/flutter",
-              "C:/hostedtoolcache/windows/flutter/stable-${{ matrix.flutter-version }}-x64"
-            )
-            foreach ($candidate in $candidates) {
-              if (Test-Path (Join-Path $candidate "bin\flutter.bat")) { $flutterRoot = $candidate; break }
-            }
-          }
-          $flutterBin = Join-Path $flutterRoot "bin"
-          if (Test-Path $flutterBin) {
-            $env:Path = "$flutterBin;$env:Path"
-          }
-          flutter doctor -v
-          flutter precache --windows
-          
-          Expand-Archive -Path ".github/patches/windows-x64-release.zip" -DestinationPath "windows-x64-release"
-          
-          Copy-Item -Path "windows-x64-release/*" -Destination (Join-Path $flutterRoot "bin/cache/artifacts/engine/windows-x64-release/") -Recurse -Force
-          
-          New-Item -ItemType File -Path (Join-Path $flutterRoot ".win7_engine_applied") -Force
-            
-      - name: 打补丁以启用 Dropdown Menu 过滤支持
-        if: matrix.NAME == 'vntApp-windows' && steps.win7_engine.outputs.applied != 'true'
-        shell: bash
-        run: |
-          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff $(dirname $(dirname $(which flutter)))
-          cd $(dirname $(dirname $(which flutter)))
-          git apply flutter_3.24.4_dropdown_menu_enableFilter.diff || true
-          
       - name: Install Android rust target
         if: matrix.NAME == 'vntApp-android'
         run: |
