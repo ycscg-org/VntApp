@@ -1,0 +1,36 @@
+VntApp 修改文件包（安卓内核"服务已停止"修复 + 回退到上游可用版本）
+
+====================================================================
+一、核心修复（本次重点）
+====================================================================
+android/app/src/main/java/top/wherewego/vnt_app/vpn/MyVpnService.java
+  - 第 100 行附近：.setBlocking(false)  ->  .setBlocking(true)
+  - 原因：安卓 VpnService 建网卡时用 setBlocking(false) 把 tun fd 设为"非阻塞"，
+    而 vnt 内核的 tun 读循环是 `loop { device.recv(...)? }`，只要 recv 返回错误就
+    直接退出。非阻塞 fd 在没有数据时返回 EAGAIN，被当成致命错误，于是内核在
+    "注册成功 -> 建立网卡 -> 首次 recv 即 EAGAIN" 后立刻停止，服务端随即看到该
+    设备离线，客户端弹出红色"服务已停止"。
+  - 修复：改为阻塞模式，recv 会一直阻塞等到有数据，读循环不再因 EAGAIN 退出。
+  - 依据：上游最新 dev 分支同样使用 setBlocking(true)。
+
+====================================================================
+二、回退到上游可用版本的构建配置（与上游 flutter 分支逐字节一致）
+====================================================================
+.github/workflows/build.yml                       Flutter：安卓 3.22.0，其余 3.24.5
+android/app/build.gradle                          compileSdk 34 / minSdk 21 / 恢复 abiFilters
+android/build.gradle                              移除强制 compileSdk=36 的 afterEvaluate
+android/gradle.properties                         移除 builtInKotlin / newDsl
+android/gradle/wrapper/gradle-wrapper.properties   Gradle 9.5.0 -> 8.0
+android/settings.gradle                           AGP 9.3.1->7.3.0, Kotlin 2.4.20->1.7.10
+rust_builder/android/build.gradle                 compileSdkVersion 36 -> 33
+rust_builder/android/settings.gradle              移除 dependencyResolutionManagement
+lib/theme/app_theme.dart                          CardThemeData -> CardTheme（兼容旧 Flutter）
+linux/build_linux_appimage.sh                     Flutter 3.50.4 -> 3.24.5
+
+====================================================================
+使用方法
+====================================================================
+解压后，把文件按相同目录结构覆盖到本地 ./VntApp 对应位置，提交并推送，
+触发云端 GitHub Actions 重新编译，安装新的安卓 APK 验证：
+  - 连接后不再弹"服务已停止"；
+  - 服务端该设备保持在线，不再注册后立即离线。

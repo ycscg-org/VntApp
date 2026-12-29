@@ -95,7 +95,9 @@ public class MyVpnService extends VpnService {
         builder
                 .allowFamily(OsConstants.AF_INET)
                 .allowFamily(OsConstants.AF_INET6)
-                .setBlocking(false)
+                // 必须是阻塞模式：vnt 内核的 tun 读循环把 recv 的任何错误都当作致命错误退出，
+                // 非阻塞 fd 在无数据时返回 EAGAIN，会让内核注册成功后立即停止（服务已停止）。
+                .setBlocking(true)
                 .setMtu(config.mtu)
                 .addAddress(ip, prefixLength)
                 // 自己的流量不走网卡
