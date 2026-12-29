@@ -173,6 +173,8 @@ class VntBox {
             ? null
             : config.hook,
         autoPeerRoute: config.autoPeerRoute);
+    // 见下方 generateTunFn：记录 VPN 接口创建次数，用于区分“首次建卡”与“路由变化重建”
+    int tunCreateCount = 0;
     var vntCall = VntApiCallback(successFn: () {
       uiCall.send('success');
     }, createTunFn: (info) {
@@ -187,12 +189,22 @@ class VntBox {
       return true;
     }, generateTunFn: (info) async {
       //创建vpn
+      //
+      // 安卓端勾选“自动接收服务端下发的子网路由”后，子网路由发生变化需要重建 VPN 接口
+      // （VpnService.Builder.addRoute 只能在 establish() 之前声明，接口建立后无法再增删）。
+      // 下面的计数用于区分“首次建卡”和“路由变化触发的重建”：首次建卡失败才终止整个服务；
+      // 重建失败只记录日志、由内核的 errorFn 给出提示，避免一次短暂的重建失败把已正常
+      // 运行的连接整体断掉（旧的实现会在这里无条件 uiCall.send('stop')）。
+      final bool isRebuild = tunCreateCount > 0;
+      tunCreateCount++;
       try {
         int fd = await VntAppCall.startVpn(info, vntConfig.mtu ?? 1400);
         return fd;
       } catch (e) {
-        debugPrint('创建vpn异常 $e');
-        uiCall.send('stop');
+        debugPrint('创建vpn异常 $e（第$tunCreateCount次${isRebuild ? "路由变化重建" : "首次建卡"}）');
+        if (!isRebuild) {
+          uiCall.send('stop');
+        }
         return 0;
       }
     }, peerClientListFn: (info) {

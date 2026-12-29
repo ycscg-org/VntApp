@@ -24,6 +24,9 @@ public class FlutterMethodChannel {
 
     private volatile static MethodChannel channel;
     private volatile static MethodChannel.Result pendingResult;
+    // 保护 pendingResult 的读写：同一时刻只允许一次建卡在途，
+    // 避免并发重建时后一次建卡覆盖前一次的 Result，导致 Dart 侧永久挂起。
+    private static final Object PENDING_LOCK = new Object();
     private volatile static boolean tileStart = false;
     private volatile static String tileConfigKey = null; // 从磁贴选择的配置key
     private volatile static Context appContext; // 保存应用上下文
@@ -60,9 +63,23 @@ public class FlutterMethodChannel {
                                 return;
                             }
                             try {
-                                pendingResult = result;
+                                synchronized (PENDING_LOCK) {
+                                    if (pendingResult != null) {
+                                        // 上一次建卡尚未回传 fd，直接让本次失败；
+                                        // 若覆盖旧的 Result，前一个 await startVpn 将永久挂起
+                                        Log.w(CHANNEL, "上一次 startVpn 尚未完成，拒绝本次并发建卡请求");
+                                        result.error("VPN_ERROR", "上一次 VPN 接口创建尚未完成", null);
+                                        return;
+                                    }
+                                    pendingResult = result;
+                                }
                                 callback.startVpn(config);
                             } catch (Exception e) {
+                                synchronized (PENDING_LOCK) {
+                                    if (pendingResult == result) {
+                                        pendingResult = null;
+                                    }
+                                }
                                 result.error("VPN_ERROR", e.getMessage(), e);
                             }
 
@@ -98,17 +115,25 @@ public class FlutterMethodChannel {
     }
 
     public static void callSuccess(int fd) {
-        if (pendingResult != null) {
-            pendingResult.success(fd);
+        MethodChannel.Result result;
+        synchronized (PENDING_LOCK) {
+            result = pendingResult;
+            pendingResult = null;
         }
-        pendingResult = null;
+        if (result != null) {
+            result.success(fd);
+        }
     }
 
     public static void callError(String msg, Exception e) {
-        if (pendingResult != null) {
-            pendingResult.error("VPN_ERROR", msg, e);
+        MethodChannel.Result result;
+        synchronized (PENDING_LOCK) {
+            result = pendingResult;
+            pendingResult = null;
         }
-        pendingResult = null;
+        if (result != null) {
+            result.error("VPN_ERROR", msg, e);
+        }
     }
 
     public static void startVnt(String configKey, Function<Boolean, Void> function) {
