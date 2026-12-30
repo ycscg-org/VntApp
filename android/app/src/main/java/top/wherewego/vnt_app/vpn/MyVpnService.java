@@ -7,8 +7,6 @@ import android.net.ConnectivityManager;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
-import android.system.ErrnoException;
-import android.system.Os;
 import android.system.OsConstants;
 import android.util.Log;
 
@@ -132,9 +130,15 @@ public class MyVpnService extends VpnService {
         // vpnInterface 关闭旧接口。两侧各关各的 fd 号，避免重复 close 同一个号码
         // ——内核关掉旧 fd 后，Android 很容易把同一号码复用到新建的 VPN 接口上，
         // 此时再关一次就会把关好的新接口一起关掉。
+        //
+        // android.system.Os.dup 只有 dup(FileDescriptor) 一个重载，没有 dup(int)，
+        // 所以走 ParcelFileDescriptor.dup(FileDescriptor)：它内部就是 Os.dup，
+        // 复制出一个全新的 fd 号；再用 detachFd() 把新 fd 从临时 PFD 上摘下来，
+        // 避免这个临时对象被回收时顺手把新 fd 关掉。
         try {
-            return Os.dup(vpnInterface.getFd());
-        } catch (ErrnoException e) {
+            return ParcelFileDescriptor.dup(vpnInterface.getFileDescriptor())
+                    .detachFd();
+        } catch (IOException e) {
             Log.e(TAG, "Failed to dup tun fd", e);
             throw new RuntimeException("复制 VPN 文件描述符失败: " + e.getMessage(), e);
         }
