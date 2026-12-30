@@ -383,8 +383,9 @@ jobs:
           pod install --repo-update
           cd ..
 
-          echo "3. 安装 iOS 18.2 平台组件（镜像未预装，否则 xcodebuild 找不到 generic/platform=iOS）"
-          sudo xcodebuild -downloadPlatform iOS -buildVersion 18.2
+          echo "3. 安装 iOS 16.4 平台组件"
+          sudo xcodebuild -runFirstLaunch
+
 
           echo "4. 开始构建"
           flutter build ios --release --no-codesign -v
