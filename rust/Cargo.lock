@@ -1339,7 +1339,7 @@ dependencies = [
 [[package]]
 name = "packet"
 version = "0.1.0"
-source = "git+https://github.com/ycscg-org/vnt1-pro.git?rev=d8822d78171785b6128019f3250aec2f6e049506#d8822d78171785b6128019f3250aec2f6e049506"
+source = "git+https://github.com/ycscg-org/vnt1-pro.git?rev=2e0946837abadb2a09a52ea1a00ba51b00eb88a6#2e0946837abadb2a09a52ea1a00ba51b00eb88a6"
 dependencies = [
  "byteorder",
 ]
@@ -2287,8 +2287,8 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vnt"
-version = "1.2.17"
-source = "git+https://github.com/ycscg-org/vnt1-pro.git?rev=d8822d78171785b6128019f3250aec2f6e049506#d8822d78171785b6128019f3250aec2f6e049506"
+version = "1.2.18"
+source = "git+https://github.com/ycscg-org/vnt1-pro.git?rev=2e0946837abadb2a09a52ea1a00ba51b00eb88a6#2e0946837abadb2a09a52ea1a00ba51b00eb88a6"
 dependencies = [
  "aes",
  "aes-gcm",

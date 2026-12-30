@@ -7,6 +7,8 @@ import android.net.ConnectivityManager;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
+import android.system.ErrnoException;
+import android.system.Os;
 import android.system.OsConstants;
 import android.util.Log;
 
@@ -95,8 +97,8 @@ public class MyVpnService extends VpnService {
         builder
                 .allowFamily(OsConstants.AF_INET)
                 .allowFamily(OsConstants.AF_INET6)
-                // 必须是阻塞模式：vnt 内核的 tun 读循环把 recv 的任何错误都当作致命错误退出，
-                // 非阻塞 fd 在无数据时返回 EAGAIN，会让内核注册成功后立即停止（服务已停止）。
+                // 必须是阻塞模式：内核的 tun 读循环先 poll 等可读再 recv，
+                // 非阻塞 fd 在 poll 报可读后仍可能偶发 EAGAIN，阻塞模式最稳。
                 .setBlocking(true)
                 .setMtu(config.mtu)
                 .addAddress(ip, prefixLength)
@@ -125,7 +127,17 @@ public class MyVpnService extends VpnService {
             Log.e(TAG, "Error establishing VPN interface", e);
             throw e;
         }
-        return vpnInterface.getFd();
+        // 交给内核的是这个 fd 的副本（不是 vpnInterface 自己的 fd）：
+        // 副本归内核所有，由内核在读循环结束/重建时关闭；App 仍按原逻辑用
+        // vpnInterface 关闭旧接口。两侧各关各的 fd 号，避免重复 close 同一个号码
+        // ——内核关掉旧 fd 后，Android 很容易把同一号码复用到新建的 VPN 接口上，
+        // 此时再关一次就会把关好的新接口一起关掉。
+        try {
+            return Os.dup(vpnInterface.getFd());
+        } catch (ErrnoException e) {
+            Log.e(TAG, "Failed to dup tun fd", e);
+            throw new RuntimeException("复制 VPN 文件描述符失败: " + e.getMessage(), e);
+        }
     }
 
     @Override
