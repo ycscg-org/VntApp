@@ -357,9 +357,9 @@ jobs:
         if: matrix.NAME == 'vntApp-IOS'
         run: |
           set -e  # 任何一步出错就停止
-          
+
           rustup target add aarch64-apple-ios
-          
+
           echo "0. 清理 Xcode 缓存"
           rm -rf ~/Library/Developer/Xcode/DerivedData
           rm -rf ios/Pods
@@ -383,19 +383,23 @@ jobs:
           pod install --repo-update
           cd ..
 
-          echo "3. 开始构建"
+          echo "3. 安装 iOS 18.2 平台组件（镜像未预装，否则 xcodebuild 找不到 generic/platform=iOS）"
+          sudo xcodebuild -downloadPlatform iOS -buildVersion 18.2
+
+          echo "4. 开始构建"
           flutter build ios --release --no-codesign -v
-          
-          echo "4. 创建 Payload 目录（IPA 必须结构）"
+
+          echo "5. 创建 Payload 目录（IPA 必须结构）"
           cd build/ios/iphoneos
           rm -rf Payload
           mkdir Payload
           mv Runner.app Payload/
-          
-          echo "5. 打包成 IPA"
+
+          echo "6. 打包成 IPA"
           zip -r vntAPP.ipa Payload
-          
+
           echo "完成：IPA 已生成"
+
 
       - name: 设置 QEMU（Linux arm64 跨架构）
         if: startsWith(matrix.NAME, 'vntApp-linux')
