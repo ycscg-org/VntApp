@@ -126,6 +126,8 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiVntApiInitApp();
 
+  String crateApiVntApiVntVersion();
+
   void crateApiVntApiInitLogWithPath(
       {required String logDir, required String configPath});
 
@@ -665,6 +667,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiVntApiInitAppConstMeta => const TaskConstMeta(
         debugName: "init_app",
+        argNames: [],
+      );
+
+  @override
+  String crateApiVntApiVntVersion() {
+    return handler.executeSync(SyncTask(
+      callFfi: () {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_String,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiVntApiVntVersionConstMeta,
+      argValues: [],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiVntApiVntVersionConstMeta =>
+      const TaskConstMeta(
+        debugName: "vnt_version",
         argNames: [],
       );
 

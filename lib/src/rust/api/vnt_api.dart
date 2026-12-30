@@ -22,6 +22,9 @@ void initLogWithPath({required String logDir, required String configPath}) =>
     RustLib.instance.api
         .crateApiVntApiInitLogWithPath(logDir: logDir, configPath: configPath);
 
+/// 返回当前内核（vnt 库）版本号，升级内核后随之内变
+String vntVersion() => RustLib.instance.api.crateApiVntApiVntVersion();
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VntApi>>
 abstract class VntApi implements RustOpaqueInterface {
   RustCurrentDeviceInfo currentDevice();

@@ -21,6 +21,9 @@ use vnt::{
     ConnectInfo, ErrorInfo, ErrorType, HandshakeInfo, PeerClientInfo, RegisterInfo, VntCallback,
 };
 
+/// 内置默认服务器地址：客户端只填 token 即可用该服务器组网
+pub const DEFAULT_SERVER_ADDRESS: &str = "vnts101.ai99cn.com:29872";
+
 #[flutter_rust_bridge::frb] // Synchronous mode for simplicity of the demo
 pub async fn vnt_init(vnt_config: VntConfig, call: VntApiCallback) -> anyhow::Result<VntApi> {
     log::debug!("vnt_init:{:?}", vnt_config);
@@ -43,6 +46,15 @@ pub async fn vnt_init(vnt_config: VntConfig, call: VntApiCallback) -> anyhow::Re
 pub fn init_app() {
     // Default utilities - feel free to customize
     flutter_rust_bridge::setup_default_user_utils();
+}
+
+/// 返回当前内核（vnt 库）版本号
+///
+/// 直接取内核自己编译时的版本（vnt/Cargo.toml 的 version），
+/// 升级内核后这里会随之变化，界面上显示的就是真实内核版本。
+#[flutter_rust_bridge::frb(sync)]
+pub fn vnt_version() -> String {
+    vnt::VNT_VERSION.to_string()
 }
 
 /// 初始化日志系统，支持所有平台
@@ -181,13 +193,19 @@ impl VntApi {
             Ok(compressor) => compressor,
             Err(e) => Err(anyhow!("{:?}", e))?,
         };
+        // 服务器地址留空时回退到内置默认服务器，便于只填 token 即可组网
+        let server_address_str = if vnt_config.server_address_str.trim().is_empty() {
+            DEFAULT_SERVER_ADDRESS.to_string()
+        } else {
+            vnt_config.server_address_str.clone()
+        };
         let mut conf = Config::new(
             #[cfg(target_os = "windows")]
             vnt_config.tap,
             vnt_config.token,
             vnt_config.device_id,
             vnt_config.name,
-            vnt_config.server_address_str,
+            server_address_str,
             vnt_config.name_servers,
             vnt_config.stun_server,
             in_ips,

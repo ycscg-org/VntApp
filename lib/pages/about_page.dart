@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vnt_app/src/rust/api/vnt_api.dart';
 import 'package:vnt_app/theme/app_theme.dart';
 import 'package:vnt_app/utils/toast_utils.dart';
 import 'package:vnt_app/utils/responsive_utils.dart';
@@ -13,9 +14,22 @@ class AboutPage extends StatefulWidget {
 }
 
 class _AboutPageState extends State<AboutPage> {
-  // 硬编码版本号
+  // 外壳版本号（与 pubspec.yaml 及安卓 versionName 对应）
   final String _version = '1.2.17';
   final String _buildNumber = '1';
+
+  // 内核版本号：由 Rust 侧读取内核自身版本，升级内核后自动变化
+  String _kernelVersion = '读取中';
+
+  @override
+  void initState() {
+    super.initState();
+    try {
+      _kernelVersion = vntVersion();
+    } catch (e) {
+      _kernelVersion = '未知';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -190,6 +204,29 @@ class _AboutPageState extends State<AboutPage> {
                   fontWeight: FontWeight.w500,
                   color: primaryColor,
                 ),
+              ),
+            ),
+          ),
+          SizedBox(height: context.spacingXSmall),
+
+          // 内核版本：由 Rust 侧直接读取内核自身版本，升级内核后自动变化
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: context.spacingMedium,
+              vertical: context.spacingXSmall,
+            ),
+            decoration: BoxDecoration(
+              color: primaryColor.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(context.cardRadius),
+            ),
+            child: Text(
+              '内核 v$_kernelVersion',
+              style: TextStyle(
+                fontSize: context.fontBody,
+                fontWeight: FontWeight.w500,
+                color: isDark
+                    ? AppTheme.darkTextSecondary
+                    : AppTheme.lightTextSecondary,
               ),
             ),
           ),
