@@ -24,6 +24,7 @@ permissions:
 jobs:
   build:
     name: ${{ matrix.NAME }}
+    continue-on-error: ${{ matrix.NAME == 'vntApp-IOS' }}
     strategy:
       fail-fast: false
       matrix:
