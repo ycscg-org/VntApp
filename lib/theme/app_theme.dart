@@ -58,14 +58,9 @@ class AppTheme {
         ),
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      cardTheme: CardTheme(
-        color: lightCardBackground,
-        elevation: 2,
-        shadowColor: Colors.black.withOpacity(0.1),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-      ),
+      // 卡片外观改由 DeviceCard 自行设置（见 lib/widgets/device_card.dart）：
+      // ThemeData.cardTheme 在 Flutter 3.29 起要求 CardThemeData，而 3.24 及更早只接受 CardTheme，
+      // 为兼容多版本工具链，这里不再声明 cardTheme。
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryColor,
@@ -176,14 +171,9 @@ class AppTheme {
         ),
         iconTheme: IconThemeData(color: darkTextPrimary),
       ),
-      cardTheme: CardTheme(
-        color: darkCardBackground,
-        elevation: 2,
-        shadowColor: Colors.black.withOpacity(0.3),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-      ),
+      // 卡片外观改由 DeviceCard 自行设置（见 lib/widgets/device_card.dart）：
+      // ThemeData.cardTheme 在 Flutter 3.29 起要求 CardThemeData，而 3.24 及更早只接受 CardTheme，
+      // 为兼容多版本工具链，这里不再声明 cardTheme。
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryColor,

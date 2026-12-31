@@ -29,6 +29,7 @@ class DeviceCard extends StatelessWidget {
     final primaryColor = Theme.of(context).primaryColor;
 
     return Card(
+      color: context.cardBackground,
       margin: EdgeInsets.symmetric(
         horizontal: context.spacing(16),
         vertical: context.spacing(6),
