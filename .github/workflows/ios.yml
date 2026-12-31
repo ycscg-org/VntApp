@@ -1,0 +1,107 @@
+
+name: VntApp iOS
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'ios-v*'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    name: vntApp-IOS
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@main
+        with:
+          ref: flutter
+
+      - name: 设置 Xcode 版本
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '16.4'
+
+      - name: 设置Flutter环境
+        uses: subosito/flutter-action@v2.24.0
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+
+      - name: 固定 Rust 版本 1.77.2
+        shell: bash
+        run: |
+          rustup set auto-self-update disable
+          rustup toolchain install 1.77.2
+          rustup default 1.77.2
+          rustup component add rust-src --toolchain 1.77.2
+          rustc -V
+
+      - name: 缓存 Flutter 依赖
+        uses: actions/cache@main
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-ios-${{ hashFiles('**/pubspec.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
+      - name: 修复 tun-rs 代码（macOS/iOS）
+        shell: bash
+        run: |
+          cd rust
+          cargo fetch || true
+          TUN_FILE=$(find ~/.cargo/registry/src -name "mod.rs" -path "*/tun-rs-*/src/platform/macos/tap/mod.rs" 2>/dev/null | head -1)
+          if [ -n "$TUN_FILE" ] && [ -f "$TUN_FILE" ]; then
+            echo "找到文件: $TUN_FILE"
+            echo 'use std::mem::size_of;' | sed -i '' '35r /dev/stdin' "$TUN_FILE" || \
+            sed -i '' '35a\
+          use std::mem::size_of;' "$TUN_FILE"
+            echo "已修复"
+          else
+            echo "未找到 tun-rs 文件，可能还未下载"
+          fi
+          cd ..
+
+      - name: 构建 IPA
+        run: |
+          set -e
+          rustup target add aarch64-apple-ios
+
+          rm -rf ~/Library/Developer/Xcode/DerivedData
+          rm -rf ios/Pods
+          rm -rf ios/Podfile.lock
+          rm -rf ios/.symlinks
+          rm -rf ios/Flutter/Flutter.framework
+          rm -rf ios/Flutter/App.framework
+          rm -rf build/ios
+          flutter clean
+
+          flutter pub get
+
+          cd ios
+          pod install --repo-update
+          cd ..
+
+          flutter build ios --release --no-codesign -v
+
+          cd build/ios/iphoneos
+          rm -rf Payload
+          mkdir Payload
+          mv Runner.app Payload/
+          zip -r vntAPP.ipa Payload
+
+      - name: 上传 IPA
+        uses: actions/upload-artifact@main
+        with:
+          name: vntApp-IOS
+          retention-days: 1
+          path: build/ios/iphoneos/vntAPP.ipa

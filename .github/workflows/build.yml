@@ -43,11 +43,6 @@ jobs:
             OS: macos-15-intel
             flutter-version: 3.24.5
 
-          - NAME: vntApp-IOS
-            # macos-14已退役，使用Intel runner避免arm64队列等待
-            OS: macos-15-intel
-            flutter-version: 3.50.4
-
           - NAME: vntApp-linux-x86_64
             OS: ubuntu-latest
             flutter-version: 3.24.5
