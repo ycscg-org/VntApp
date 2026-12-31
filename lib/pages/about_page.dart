@@ -15,7 +15,7 @@ class AboutPage extends StatefulWidget {
 
 class _AboutPageState extends State<AboutPage> {
   // 外壳版本号（与 pubspec.yaml 及安卓 versionName 对应）
-  final String _version = '1.2.17';
+  final String _version = '1.3.0';
   final String _buildNumber = '1';
 
   // 内核版本号：由 Rust 侧读取内核自身版本，升级内核后自动变化
