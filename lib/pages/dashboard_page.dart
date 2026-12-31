@@ -41,7 +41,7 @@ class _DashboardPageState extends State<DashboardPage> {
   String _virtualIp = '';
   String _deviceName = '';
   String _relayServer = '';
-  int _avgLatency = 0;
+  int _avgLatency = -1; // -1 表示尚无实测数据，0 表示实测不足 1ms
   double _packetLoss = 0.0;
   bool _isEncrypted = false;
   String _encryptionAlgorithm = '';
@@ -177,7 +177,8 @@ class _DashboardPageState extends State<DashboardPage> {
   String _deviceConnectionLabel(RustPeerClientInfo device, RustRoute? route) {
     if (_isGatewayIp(device.virtualIp)) return '服务器';
     if (_isDeviceOnline(device.status) && _hasPasswordMismatch(device)) return '参数不匹配';
-    if (route == null || route.rt <= 0 || route.rt >= 9999) return '未连通';
+    // rt 为 0 表示往返不足 1ms(局域网直连的正常结果)，只有 9999 表示尚未实测打通
+    if (route == null || route.rt >= 9999) return '未连通';
     return _formatRouteLabel(route.natTraversalType);
   }
 
@@ -410,7 +411,7 @@ class _DashboardPageState extends State<DashboardPage> {
         // 计算平均延迟
         for (var device in devices) {
           final route = vntBox.route(device.virtualIp);
-          if (route != null && route.rt > 0 && route.rt < 9999) {
+          if (route != null && route.rt >= 0 && route.rt < 9999) {
             totalLatency += route.rt;
             latencyCount++;
           }
@@ -422,16 +423,16 @@ class _DashboardPageState extends State<DashboardPage> {
           bool isConnected = false;
           bool shouldRecord = true;
 
-          // route.rt > 0 且 < 9999 表示连通，0 或 9999 表示不通
-          if (gatewayRoute != null && gatewayRoute.rt > 0 && gatewayRoute.rt < 9999) {
+          // route.rt < 9999 表示已完成实测(连通)，9999 表示尚未打通
+          if (gatewayRoute != null && gatewayRoute.rt >= 0 && gatewayRoute.rt < 9999) {
             isConnected = true;
             // 使用网关的延迟作为平均延迟（如果没有其他设备）
             if (latencyCount == 0) {
               totalLatency = gatewayRoute.rt;
               latencyCount = 1;
             }
-          } else if (gatewayRoute != null && (gatewayRoute.rt == 0 || gatewayRoute.rt == 9999)) {
-            // 前10次出现0或9999时不纳入统计（连接初始化阶段）
+          } else if (gatewayRoute != null && gatewayRoute.rt >= 9999) {
+            // 前10次尚未实测出结果时不纳入统计（连接初始化阶段）
             if (_connectivityCheckCount < 10) {
               shouldRecord = false;
             }
@@ -458,7 +459,7 @@ class _DashboardPageState extends State<DashboardPage> {
       }
     }
 
-    int avgLatency = latencyCount > 0 ? (totalLatency / latencyCount).round() : 0;
+    int avgLatency = latencyCount > 0 ? (totalLatency / latencyCount).round() : -1;
 
     // 计算丢包率：(不通次数 / 总次数) * 100
     double packetLoss = 0.0;
@@ -1255,7 +1256,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   SizedBox(width: context.spacing(4)),
                   Flexible(
                     child: Text(
-                      '延迟: ${_avgLatency > 0 ? '$_avgLatency ms' : '-- ms'}',
+                      '延迟: ${_avgLatency >= 0 ? '$_avgLatency ms' : '-- ms'}',
                       style: TextStyle(
                         fontSize: context.sp(12),
                         color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
@@ -2778,7 +2779,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             _buildConnectionStatRow(
                               Icons.timer,
                               '平均延迟',
-                              '${_avgLatency}ms',
+                              _avgLatency >= 0 ? '${_avgLatency}ms' : '--',
                               isDark,
                               valueColor: _getLatencyColor(_avgLatency),
                             ),
@@ -3238,7 +3239,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        _avgLatency > 0
+                                        _avgLatency >= 0
                                             ? (_avgLatency <= 50
                                                 ? '延迟优秀，服务器响应迅速'
                                                 : _avgLatency <= 100
@@ -3256,11 +3257,11 @@ class _DashboardPageState extends State<DashboardPage> {
                                   ),
                                 ),
                                 Text(
-                                  _avgLatency > 0 ? '${_avgLatency}ms' : '--',
+                                  _avgLatency >= 0 ? '${_avgLatency}ms' : '--',
                                   style: TextStyle(
                                     fontSize: context.fontXLarge,
                                     fontWeight: FontWeight.bold,
-                                    color: _avgLatency > 0
+                                    color: _avgLatency >= 0
                                         ? (_avgLatency <= 50
                                             ? Colors.green[400]
                                             : _avgLatency <= 100
@@ -3280,7 +3281,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                 minHeight: 8,
                                 backgroundColor: Colors.grey[300],
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  _avgLatency > 0
+                                  _avgLatency >= 0
                                       ? (_avgLatency <= 50
                                           ? Colors.green[400]!
                                           : _avgLatency <= 100
@@ -4157,7 +4158,7 @@ class _DashboardPageState extends State<DashboardPage> {
     int score = 100;
 
     // 延迟评分（最多扣30分）
-    if (_avgLatency > 0) {
+    if (_avgLatency >= 0) {
       if (_avgLatency > 200) {
         score -= 30;
       } else if (_avgLatency > 100) {
@@ -4209,7 +4210,8 @@ class _DashboardPageState extends State<DashboardPage> {
 
   // 根据延迟值返回对应的颜色
   Color _getLatencyColor(int rtValue) {
-    if (rtValue <= 0 || rtValue >= 9999) {
+    // rtValue < 0 表示尚无实测值(未知)，>= 9999 表示未打通；0 是"不足 1ms"的有效值
+    if (rtValue < 0 || rtValue >= 9999) {
       return Colors.grey[400]!; // 无效延迟
     } else if (rtValue < 50) {
       return Colors.green[400]!; // 优秀：绿色
@@ -4249,11 +4251,11 @@ class _DashboardPageState extends State<DashboardPage> {
           final route = vntBox.route(device.virtualIp);
           String p2pRelay = '';
           String rt = '';
-          int rtValue = 0;
+          int rtValue = -1; // -1 表示尚无实测值(未知)
           p2pRelay = _deviceConnectionLabel(device, route);
           if (route != null) {
             rtValue = route.rt;
-            rt = route.rt > 0 && route.rt < 9999 ? '${route.rt}ms' : '--';
+            rt = route.rt >= 0 && route.rt < 9999 ? '${route.rt}ms' : '--';
           }
 
           // 获取NAT类型信息

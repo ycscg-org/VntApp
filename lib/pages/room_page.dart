@@ -83,7 +83,7 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
         // 更新延迟历史数据
         for (var device in devices) {
           final route = vntBox.route(device.virtualIp);
-          if (route != null && route.rt > 0 && route.rt < 9999) {
+          if (route != null && route.rt >= 0 && route.rt < 9999) {
             if (!_latencyHistory.containsKey(device.virtualIp)) {
               _latencyHistory[device.virtualIp] = [];
             }
@@ -501,7 +501,9 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
 
   // 根据延迟值获取颜色
   Color _getLatencyColor(int latency) {
-    if (latency <= 50) {
+    if (latency < 0 || latency >= 9999) {
+      return Colors.grey; // 尚未实测或未打通
+    } else if (latency <= 50) {
       return Colors.green;
     } else if (latency <= 100) {
       return Colors.lightGreen;
@@ -558,13 +560,14 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
   String _deviceConnectionLabel(RustPeerClientInfo device, RustRoute? route) {
     if (_isGatewayIp(device.virtualIp)) return '服务器';
     if (_isDeviceOnline(device.status) && _hasPasswordMismatch(device)) return '参数不匹配';
-    if (route == null || route.rt <= 0 || route.rt >= 9999) return '未连通';
+    // rt 为 0 表示往返不足 1ms(局域网直连的正常结果)，只有 9999 表示尚未实测打通
+    if (route == null || route.rt >= 9999) return '未连通';
     return _formatRouteLabel(route.natTraversalType);
   }
 
   String _routeConnectionLabel(String destination, RustRoute route) {
     if (_isGatewayIp(destination)) return '服务器';
-    if (route.rt <= 0 || route.rt >= 9999) return '未连通';
+    if (route.rt >= 9999) return '未连通';
     return _formatRouteLabel(route.natTraversalType);
   }
 
@@ -614,7 +617,7 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
 
     // 获取路由信息
     String p2pRelay = '';
-    int rt = 0;
+    int rt = -1; // -1 表示尚无实测值(未知)
     String natType = '';
     String publicIp = '';
 
@@ -771,7 +774,7 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
                 Row(
                   children: [
                     // 当前延迟
-                    if (rt > 0 && rt < 9999)
+                    if (rt >= 0 && rt < 9999)
                       Container(
                         padding: EdgeInsets.symmetric(
                           horizontal: context.spacingXSmall,
@@ -1202,7 +1205,7 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
     String? localIpv4;
     String? ipv6;
     List<RustRoute> routeList = [];
-    int currentRt = 0;
+    int currentRt = -1; // -1 表示尚无实测值(未知)
     double avgLatency = 0;
 
     final allVnts = vntManager.map;
@@ -1229,7 +1232,7 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
 
         // 获取当前延迟
         final route = vntBox.route(device.virtualIp);
-        if (route != null && route.rt > 0 && route.rt < 9999) {
+        if (route != null && route.rt >= 0 && route.rt < 9999) {
           currentRt = route.rt;
         }
 
@@ -1391,7 +1394,7 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
                                             borderRadius: BorderRadius.circular(6),
                                           ),
                                           child: Text(
-                                            '$currentRt ms',
+                                            '${currentRt < 0 ? "--" : currentRt} ms',
                                             style: TextStyle(
                                               fontSize: isLandscape ? 9 : (isMobile ? 10 : 12),
                                               fontWeight: FontWeight.w600,
@@ -1416,7 +1419,7 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
                                         ),
                                         SizedBox(height: isLandscape ? 2 : (isMobile ? 3 : 4)),
                                         Text(
-                                          '$currentRt ms',
+                                          '${currentRt < 0 ? "--" : currentRt} ms',
                                           style: TextStyle(
                                             fontSize: isLandscape ? 12 : (isMobile ? 13 : 16),
                                             fontWeight: FontWeight.w600,
