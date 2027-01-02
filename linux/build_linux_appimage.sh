@@ -71,14 +71,23 @@ HERE="$(dirname "$(readlink -f "$0")")"
 if [ "$(id -u)" -ne 0 ]; then
     SELF="${APPIMAGE:-$(readlink -f "$0")}"
 
-    exec pkexec /bin/bash -c '
-        export DISPLAY="'"$DISPLAY"'"
-        export XAUTHORITY="'"$XAUTHORITY"'"
-        export DBUS_SESSION_BUS_ADDRESS="'"$DBUS_SESSION_BUS_ADDRESS"'"
-        export XDG_RUNTIME_DIR="'"$XDG_RUNTIME_DIR"'"
-        export WAYLAND_DISPLAY="'"$WAYLAND_DISPLAY"'"
-        exec "'"$SELF"'" "$@"
-    ' bash "$@"
+    # 启动器启动时 DBUS_SESSION_BUS_ADDRESS 通常为空；空串（区别于未设置）
+    # 会让 GLib 把每次启动都当成独立实例，导致多开、托盘菜单失效。
+    RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    ADDR="${DBUS_SESSION_BUS_ADDRESS:-}"
+    if [ -z "$ADDR" ] && [ -S "$RUNTIME_DIR/bus" ]; then
+        ADDR="unix:path=$RUNTIME_DIR/bus"
+    fi
+
+    if [ -n "$ADDR" ]; then
+        exec pkexec env DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" \
+            XDG_RUNTIME_DIR="$RUNTIME_DIR" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
+            DBUS_SESSION_BUS_ADDRESS="$ADDR" "$SELF" "$@"
+    else
+        exec pkexec env DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" \
+            XDG_RUNTIME_DIR="$RUNTIME_DIR" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
+            "$SELF" "$@"
+    fi
 fi
 
 exec "$HERE/vnt_app" "$@"
