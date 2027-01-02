@@ -171,6 +171,11 @@ Future<void> main(List<String> args) async {
         if (Platform.isWindows && _startHidden) {
           await windowManager.setSkipTaskbar(true);
           await windowManager.hide();
+        } else if (Platform.isLinux) {
+          // Linux 上窗口的显示/隐藏统一交给 window_manager，
+          // 与托盘菜单“显示主界面”里的 windowManager.show() 对称，
+          // 避免用 bitsdojo_window 隐藏、却用 window_manager 恢复导致唤不回来
+          await windowManager.show();
         } else {
           await appWindow.show();
         }
@@ -458,7 +463,15 @@ class _MainAppState extends State<MainApp> with WindowListener {
       } else {
         // 隐藏窗口：不断开连接
         debugPrint('隐藏到托盘');
-        appWindow.hide();
+        if (Platform.isLinux) {
+          // 与 showMainWindow() 里的 windowManager.show() 保持对称。
+          // 之前用 bitsdojo_window 的 appWindow.hide() 隐藏，托盘菜单却用
+          // window_manager.show() 恢复，两个插件各记各的窗口状态，隐藏后唤不回来。
+          await windowManager.setSkipTaskbar(true);
+          await windowManager.hide();
+        } else {
+          appWindow.hide();
+        }
       }
     }
   }
@@ -610,21 +623,57 @@ class _MainAppState extends State<MainApp> with WindowListener {
   }
 }
 
+/// 准备 Linux 托盘图标文件，返回图标路径，并把路径存进 [SystemTrayManager.linuxTrayIconPath]。
+///
+/// 不再把图标放进 /tmp：systemd-tmpfiles 会定时清理 /tmp，图标文件一旦消失，
+/// 之后刷新托盘时 libappindicator 取不到图标，会把图标状态置为 PASSIVE，
+/// 托盘图标连同菜单一起消失，用户就再也回不到界面。
+Future<String> prepareLinuxTrayIcon() async {
+  final byteData = await rootBundle.load('assets/app_icon.png');
+  final iconBytes = byteData.buffer.asUint8List();
+
+  Future<bool> writeIcon(File file) async {
+    try {
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(iconBytes);
+      // 设置权限为 644（所有用户可读）
+      await Process.run('chmod', ['644', file.path]);
+      return true;
+    } catch (e) {
+      debugPrint('写入托盘图标失败(${file.path}): $e');
+      return false;
+    }
+  }
+
+  // 首选应用数据目录（不会被系统清理）
+  try {
+    final supportDir = await getApplicationSupportDirectory();
+    final candidate = File('${supportDir.path}/tray_icon.png');
+    if (await writeIcon(candidate)) {
+      SystemTrayManager().linuxTrayIconPath = candidate.path;
+      return candidate.path;
+    }
+  } catch (e) {
+    debugPrint('获取应用数据目录失败: $e');
+  }
+
+  // 退回 /tmp
+  final fallback = File('/tmp/vnt_app_icon.png');
+  if (await writeIcon(fallback)) {
+    SystemTrayManager().linuxTrayIconPath = fallback.path;
+    return fallback.path;
+  }
+
+  // 最后退回打包进应用的资源路径
+  SystemTrayManager().linuxTrayIconPath = null;
+  return 'assets/app_icon.png';
+}
+
 Future<void> initSystemTray() async {
   String path;
   
   if (Platform.isLinux) {
-    // Linux 复制到 /tmp 并设置普通用户可读权限
-    try {
-      final iconFile = File('/tmp/vnt_app_icon.png');
-      final byteData = await rootBundle.load('assets/app_icon.png');
-      await iconFile.writeAsBytes(byteData.buffer.asUint8List());
-      // 设置权限为 644 (所有用户可读)
-      await Process.run('chmod', ['644', iconFile.path]);
-      path = iconFile.path;
-    } catch (e) {
-      path = 'assets/app_icon.png'; // 降级
-    }
+    path = await prepareLinuxTrayIcon();
   } else {
     path = Platform.isWindows ? 'assets/app_icon.ico' : 'assets/app_icon.png';
   }
@@ -644,15 +693,27 @@ Future<void> initSystemTray() async {
   await trayManager.updateMenu();
 
   // 注册事件处理器
+  //
+  // 注意：Linux 下 system_tray 走 libappindicator（StatusNotifierItem）实现，
+  // 该协议不会把托盘图标的点击/右键事件回传给应用（插件在 Linux 端也没有这条上报路径），
+  // 点击图标是由桌面面板直接弹出上面注册的上下文菜单。
+  // 所以 Linux 上请通过托盘菜单里的“显示主界面”把窗口唤回，不要指望单击图标能直接回窗口。
   systemTray.registerSystemTrayEventHandler((eventName) {
     if (eventName == kSystemTrayEventClick) {
-      Platform.isWindows
-          ? SystemTrayManager().showMainWindow()
-          : systemTray.popUpContextMenu();
+      if (Platform.isWindows) {
+        SystemTrayManager().showMainWindow();
+      } else if (Platform.isLinux) {
+        // Linux 上当前不会触发；保留正确语义，待插件补齐后即可生效
+        SystemTrayManager().showMainWindow();
+      } else {
+        systemTray.popUpContextMenu();
+      }
     } else if (eventName == kSystemTrayEventRightClick) {
-      Platform.isWindows
-          ? systemTray.popUpContextMenu()
-          : SystemTrayManager().showMainWindow();
+      if (Platform.isWindows) {
+        systemTray.popUpContextMenu();
+      } else {
+        SystemTrayManager().showMainWindow();
+      }
     }
   });
 }

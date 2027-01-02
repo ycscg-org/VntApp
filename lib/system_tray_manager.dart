@@ -19,6 +19,10 @@ class SystemTrayManager {
   // 使用外部传入的 SystemTray 实例
   SystemTray? _systemTray;
 
+  /// Linux 托盘图标路径，由 main.dart 的 initSystemTray 注入。
+  /// libappindicator 刷新 tooltip 时会把图标状态重置，需要连同图标一起重新提交。
+  String? linuxTrayIconPath;
+
   /// 初始化系统托盘实例
   void initialize(SystemTray systemTray) {
     _systemTray = systemTray;
@@ -57,6 +61,17 @@ class SystemTrayManager {
 
     final Menu menu = Menu();
     final List<MenuItemBase> menuItems = [];
+
+    // 把“显示主界面”放在首位：Linux 上单击托盘图标只会弹出菜单、不会把窗口直接唤回，
+    // 菜单第一项就是它，用户一眼就能把窗口调回来。
+    menuItems.add(MenuItemLabel(
+      label: '显示主界面',
+      onClicked: (menuItem) async {
+        await showMainWindow();
+      },
+    ));
+
+    menuItems.add(MenuSeparator());
 
     // 连接/断开连���
     if (hasConnection) {
@@ -120,14 +135,6 @@ class SystemTrayManager {
       menuItems.add(MenuSeparator());
     }
 
-    // 显示主界面
-    menuItems.add(MenuItemLabel(
-      label: '显示主界面',
-      onClicked: (menuItem) async {
-        await showMainWindow();
-      },
-    ));
-
     // 隐藏窗口
     menuItems.add(MenuItemLabel(
       label: '隐藏窗口',
@@ -179,14 +186,16 @@ class SystemTrayManager {
       }
     }
 
-    await systemTray.setToolTip(tooltip);
-    // Linux 上 setToolTip 会重置图标，需要重新设置
     if (Platform.isLinux) {
-      try {
-        await systemTray.setImage('/tmp/vnt_app_icon.png');
-      } catch (e) {
-        debugPrint('设置托盘图标失败: $e');
-      }
+      // Linux（libappindicator）下只调 setToolTip 时，插件会把 icon_path 当空值处理，
+      // 从而把图标状态置为 PASSIVE（托盘图标消失）。这里把 tooltip 和图标一次性提交，
+      // 避免图标被清掉之后无法恢复；图标路径由 main.dart 注入，不再写死 /tmp。
+      await systemTray.setSystemTrayInfo(
+        toolTip: tooltip,
+        iconPath: linuxTrayIconPath ?? 'assets/app_icon.png',
+      );
+    } else {
+      await systemTray.setToolTip(tooltip);
     }
   }
 
